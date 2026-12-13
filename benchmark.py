@@ -1,8 +1,10 @@
-"""CUDA baseline timings, or a separate diagnostic profiler capture."""
+"""Benchmark or profile eager and Triton RMSNorm."""
 
 import argparse
 from datetime import datetime, timezone
+from importlib.metadata import version
 import json
+import os
 from pathlib import Path
 import platform
 import statistics
@@ -21,15 +23,16 @@ def positive_int(value: str) -> int:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--impl", choices=("eager", "triton"), default="eager")
     parser.add_argument("--tokens", type=positive_int, default=1024)
     parser.add_argument("--hidden", type=positive_int, default=4096)
     parser.add_argument("--dtype", choices=("float16", "float32"), default="float16")
     parser.add_argument("--warmup", type=positive_int, default=25)
     parser.add_argument("--trials", type=positive_int, default=20)
     parser.add_argument("--calls-per-trial", type=positive_int, default=50)
-    parser.add_argument("--output", type=Path, default=Path("results/day01.json"))
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--profile", action="store_true", help="capture a trace instead of timings")
-    parser.add_argument("--trace", type=Path, default=Path("results/day01.trace.json"))
+    parser.add_argument("--trace", type=Path)
     return parser.parse_args()
 
 
@@ -42,24 +45,40 @@ def main() -> None:
             "For CPU correctness checks: python -m unittest discover -s tests -v"
         )
 
+    if os.environ.get("TRITON_INTERPRET") == "1":
+        raise SystemExit("Disable TRITON_INTERPRET before benchmarking.")
+
+    run = rmsnorm
+    triton_version = None
+    if args.impl == "triton":
+        try:
+            from rmsnorm_triton import rmsnorm_triton
+        except ModuleNotFoundError as error:
+            raise SystemExit("Install GPU dependencies: pip install -r requirements-cuda.txt") from error
+        run = rmsnorm_triton
+        triton_version = version("triton")
+        if args.hidden > 8192:
+            raise SystemExit("The Day 2 Triton kernel supports hidden <= 8192.")
+
+    output = args.output or Path(f"results/{args.impl}.json")
+    trace = args.trace or Path(f"results/{args.impl}.trace.json")
     seed, eps = 42, 1e-5
     torch.manual_seed(seed)
     dtype = getattr(torch, args.dtype)
     x = torch.randn(args.tokens, args.hidden, device="cuda", dtype=dtype)
     weight = torch.randn(args.hidden, device="cuda", dtype=dtype)
 
-    # Check a few rows against an independent float64 implementation, untimed.
     sample = x[: min(8, args.tokens)]
     expected = torch.nn.functional.rms_norm(
         sample.cpu().double(), (args.hidden,), weight.cpu().double(), eps=eps
     ).to(dtype)
     tolerance = 2e-3 if dtype == torch.float16 else 1e-5
     torch.testing.assert_close(
-        rmsnorm(sample, weight, eps).cpu(), expected, rtol=tolerance, atol=tolerance
+        run(sample, weight, eps).cpu(), expected, rtol=tolerance, atol=tolerance
     )
 
     for _ in range(args.warmup):
-        rmsnorm(x, weight, eps)
+        run(x, weight, eps)
     torch.cuda.synchronize()
 
     if args.profile:
@@ -67,18 +86,18 @@ def main() -> None:
 
         with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
             for _ in range(5):
-                with record_function("rmsnorm_eager"):
-                    rmsnorm(x, weight, eps)
+                with record_function(f"rmsnorm_{args.impl}"):
+                    run(x, weight, eps)
             torch.cuda.synchronize()
-        args.trace.parent.mkdir(parents=True, exist_ok=True)
-        prof.export_chrome_trace(str(args.trace))
+        trace.parent.mkdir(parents=True, exist_ok=True)
+        prof.export_chrome_trace(str(trace))
         print(prof.key_averages().table(sort_by="self_cuda_time_total", row_limit=12))
-        print(f"Trace saved to {args.trace}; profiler timings are diagnostic only.")
+        print(f"Trace saved to {trace}")
         return
 
     start = torch.cuda.Event(enable_timing=True)
     end = torch.cuda.Event(enable_timing=True)
-    # Initialize both events before collecting the first timed trial.
+    # CUDA events are initialized lazily.
     start.record()
     end.record()
     end.synchronize()
@@ -86,18 +105,19 @@ def main() -> None:
     for _ in range(args.trials):
         start.record()
         for _ in range(args.calls_per_trial):
-            rmsnorm(x, weight, eps)
+            run(x, weight, eps)
         end.record()
         end.synchronize()
         samples_ms.append(start.elapsed_time(end) / args.calls_per_trial)
 
     properties = torch.cuda.get_device_properties(torch.cuda.current_device())
     result = {
-        "implementation": "pytorch_eager_rmsnorm",
+        "implementation": "pytorch_eager_rmsnorm" if args.impl == "eager" else "triton_rmsnorm",
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "python_version": platform.python_version(),
         "platform": platform.platform(),
         "torch_version": str(torch.__version__),
+        "triton_version": triton_version,
         "cuda_build_version": torch.version.cuda,
         "gpu": properties.name,
         "compute_capability": [properties.major, properties.minor],
@@ -116,11 +136,11 @@ def main() -> None:
         "max_ms_per_call": max(samples_ms),
         "trial_ms_per_call": samples_ms,
     }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
-    print(f"GPU: {properties.name} | shape={tuple(x.shape)} | dtype={args.dtype}")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    print(f"{args.impl} | {properties.name} | shape={tuple(x.shape)} | dtype={args.dtype}")
     print(f"Median per-call trial average: {result['median_ms_per_call']:.6f} ms")
-    print(f"Baseline saved to {args.output}")
+    print(f"Results saved to {output}")
 
 
 if __name__ == "__main__":

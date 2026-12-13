@@ -1,2 +1,1 @@
-# Install a CUDA-compatible torch wheel from pytorch.org first on an NVIDIA host.
 torch>=2.4,<3

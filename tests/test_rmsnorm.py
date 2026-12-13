@@ -1,26 +1,30 @@
-"""Numerical checks; CPU always runs, CUDA runs when available."""
-
+import importlib.util
 import unittest
 
 import torch
 
 from rmsnorm import rmsnorm
 
+CUDA_AVAILABLE = torch.cuda.is_available() and torch.version.cuda is not None
+TRITON_AVAILABLE = importlib.util.find_spec("triton") is not None
+
 
 class RMSNormTests(unittest.TestCase):
     @torch.inference_mode()
-    def check_device(self, device: str) -> None:
+    def check_device(self, device: str, run=rmsnorm) -> None:
         torch.manual_seed(42)
         for dtype in (torch.float16, torch.float32):
-            for hidden in (1, 127, 4096):
+            for hidden in (1, 127, 4096, 4097, 8192):
                 with self.subTest(device=device, dtype=dtype, hidden=hidden):
                     x = torch.randn(4, hidden, device=device, dtype=dtype)
-                    x[0].zero_()  # Epsilon must keep a zero row finite.
+                    x[0].zero_()
+                    x[1].mul_(1000)
+                    x[2].mul_(1e-4)
                     weight = torch.randn(hidden, device=device, dtype=dtype)
                     expected = torch.nn.functional.rms_norm(
                         x.cpu().double(), (hidden,), weight.cpu().double(), eps=1e-5
                     ).to(dtype)
-                    actual = rmsnorm(x, weight)
+                    actual = run(x, weight)
                     tolerance = 2e-3 if dtype == torch.float16 else 1e-5
                     torch.testing.assert_close(
                         actual.cpu(), expected, rtol=tolerance, atol=tolerance
@@ -34,11 +38,15 @@ class RMSNormTests(unittest.TestCase):
     def test_cpu(self) -> None:
         self.check_device("cpu")
 
-    @unittest.skipUnless(
-        torch.cuda.is_available() and torch.version.cuda is not None, "NVIDIA CUDA unavailable"
-    )
+    @unittest.skipUnless(CUDA_AVAILABLE, "NVIDIA CUDA unavailable")
     def test_cuda(self) -> None:
         self.check_device("cuda")
+
+    @unittest.skipUnless(CUDA_AVAILABLE and TRITON_AVAILABLE, "NVIDIA CUDA and Triton required")
+    def test_triton(self) -> None:
+        from rmsnorm_triton import rmsnorm_triton
+
+        self.check_device("cuda", rmsnorm_triton)
 
 
 if __name__ == "__main__":
