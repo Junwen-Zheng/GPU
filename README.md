@@ -20,9 +20,11 @@ python -m unittest discover -s tests -v
 python benchmark.py --impl eager
 python benchmark.py --impl triton
 python benchmark.py --impl triton --profile
+python compare.py
 ```
 
 Results: `results/eager.json` and `results/triton.json`.
+Comparison across 1, 128, and 1024 tokens: `results/day03/comparison.json` and `.md`.
 Defaults: `[1024, 4096]`, FP16, FP32 accumulation, epsilon `1e-5`.
 The Triton kernel supports contiguous inputs with hidden widths from 1 to 8192.
 
@@ -37,3 +39,4 @@ GPU validation and performance measurements are pending.
 
 - [Day 1](docs/day01.md): PyTorch baseline and profiler.
 - [Day 2](docs/day02.md): fused Triton kernel and correctness checks.
+- [Day 3](docs/day03.md): matched benchmarks and a speedup report.
