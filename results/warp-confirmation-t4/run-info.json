@@ -1,0 +1,97 @@
+{
+  "created_utc": "2026-12-23T16:51:37.384377+00:00",
+  "source_revision": "b364e69b6451d620036aad95b17cebcf5ba71046",
+  "protocol": {
+    "shape": [
+      1024,
+      4096
+    ],
+    "dtype": "float16",
+    "eps": 1e-05,
+    "seed": 42,
+    "warmup_calls": 25,
+    "trials": 20,
+    "calls_per_trial": 50,
+    "pair_orders": [
+      [
+        4,
+        8
+      ],
+      [
+        8,
+        4
+      ],
+      [
+        4,
+        8
+      ],
+      [
+        8,
+        4
+      ],
+      [
+        4,
+        8
+      ],
+      [
+        8,
+        4
+      ]
+    ]
+  },
+  "status": "passed",
+  "stages": [
+    {
+      "name": "validation",
+      "status": "passed"
+    },
+    {
+      "name": "pair-01-warps-4",
+      "status": "passed"
+    },
+    {
+      "name": "pair-01-warps-8",
+      "status": "passed"
+    },
+    {
+      "name": "pair-02-warps-8",
+      "status": "passed"
+    },
+    {
+      "name": "pair-02-warps-4",
+      "status": "passed"
+    },
+    {
+      "name": "pair-03-warps-4",
+      "status": "passed"
+    },
+    {
+      "name": "pair-03-warps-8",
+      "status": "passed"
+    },
+    {
+      "name": "pair-04-warps-8",
+      "status": "passed"
+    },
+    {
+      "name": "pair-04-warps-4",
+      "status": "passed"
+    },
+    {
+      "name": "pair-05-warps-4",
+      "status": "passed"
+    },
+    {
+      "name": "pair-05-warps-8",
+      "status": "passed"
+    },
+    {
+      "name": "pair-06-warps-8",
+      "status": "passed"
+    },
+    {
+      "name": "pair-06-warps-4",
+      "status": "passed"
+    }
+  ]
+}

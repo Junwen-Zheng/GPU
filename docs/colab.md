@@ -13,6 +13,8 @@ and records it in the results. The notebook adds no kernel changes.
 Download the result ZIP from the last cell before the runtime closes.
 It contains GPU validation, four-way comparisons, a warp sweep, a Triton GPU trace,
 and logs. Failed or interrupted measurements retain a diagnostic ZIP and their
-run status. Share the ZIP for the measured optimization update.
+run status. The reports retain the settings and raw timings for review.
 
 The [T4 run](t4-results.md) passed validation, comparison, sweep, and profiling.
+The [paired warp run](warp-confirmation.md) also completed; its mixed results
+support keeping four warps as the default. Both notebooks can reproduce the measurements.

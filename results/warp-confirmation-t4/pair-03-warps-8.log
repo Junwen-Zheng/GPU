@@ -1,0 +1,5 @@
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.076248 ms
+Results saved to /content/rmsnorm-gpu-lab/results/warp-confirmation-20261223T165137Z-46055a72/pair-03-warps-8.json
