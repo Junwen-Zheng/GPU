@@ -40,8 +40,11 @@ Use the same idle GPU for comparisons. The default comparison and warp sweep
 cover eager, native, and Triton. Add `--include-compiled` to compare all four.
 Native FP16 rounding may differ; every path must pass the same tolerance.
 
-GPU validation and performance measurements are pending.
+All four GPU tests passed on a Colab T4. At `[1024, 4096]` FP16, Triton measured
+78.213 µs: 9.24× faster than eager PyTorch and effectively tied with compiled PyTorch.
+See [measured results and limits](docs/t4-results.md).
 GitHub Actions runs CPU tests on Python 3.10 and 3.12; see [CI setup](docs/ci.md).
+For a hosted GPU run, use the [Colab notebook](notebooks/gpu_run.ipynb) ([instructions](docs/colab.md)).
 
 ## Notes
 

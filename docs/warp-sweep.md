@@ -12,4 +12,4 @@ All runs must pass correctness checks and use matching workloads, hardware,
 software, and timing settings. Reports are written after every run succeeds.
 Small timing differences may be noise; no kernel default is changed.
 
-GPU validation and performance measurements: pending.
+The [T4 sweep](t4-results.md) is recorded; repeat runs are needed before changing defaults.

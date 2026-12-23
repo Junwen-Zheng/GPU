@@ -1,0 +1,23 @@
+{
+  "created_utc": "2026-12-23T16:30:45.746163+00:00",
+  "source_revision": "b364e69b6451d620036aad95b17cebcf5ba71046",
+  "status": "passed",
+  "stages": [
+    {
+      "name": "validation",
+      "status": "passed"
+    },
+    {
+      "name": "comparison",
+      "status": "passed"
+    },
+    {
+      "name": "sweep",
+      "status": "passed"
+    },
+    {
+      "name": "profile",
+      "status": "passed"
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.097346 ms
+Results saved to /tmp/rmsnorm-compare-v2nn3fzi/0-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.072891 ms
+Results saved to /tmp/rmsnorm-compare-v2nn3fzi/0-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.065209 ms
+Results saved to /tmp/rmsnorm-compare-v2nn3fzi/0-triton.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.149378 ms
+Results saved to /tmp/rmsnorm-compare-v2nn3fzi/1-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.086801 ms
+Results saved to /tmp/rmsnorm-compare-v2nn3fzi/1-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.062104 ms
+Results saved to /tmp/rmsnorm-compare-v2nn3fzi/1-triton.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.721613 ms
+Results saved to /tmp/rmsnorm-compare-v2nn3fzi/2-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.657613 ms
+Results saved to /tmp/rmsnorm-compare-v2nn3fzi/2-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.078780 ms
+Results saved to /tmp/rmsnorm-compare-v2nn3fzi/2-triton.json
+# RMSNorm comparison
+
+Times are median per-call trial averages with reused inputs.
+Ratios are baseline / Triton; below 1.0x means Triton is slower.
+
+| Shape | Dtype | Triton warps | Eager (ms) | Native (ms) | Triton (ms) | Eager/Triton | Native/Triton |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 x 4096 | float16 | 1 | 0.097346 | 0.072891 | 0.065209 | 1.49x | 1.12x |
+| 128 x 4096 | float16 | 1 | 0.149378 | 0.086801 | 0.062104 | 2.41x | 1.40x |
+| 1024 x 4096 | float16 | 1 | 0.721613 | 0.657613 | 0.078780 | 9.16x | 8.35x |
+
+Environment details and raw timings: `comparison.json`.
+
+Reports saved to /tmp/rmsnorm-sweep-ouj3_0qh/warps-1
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.096046 ms
+Results saved to /tmp/rmsnorm-compare-l0_z8v54/0-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.073991 ms
+Results saved to /tmp/rmsnorm-compare-l0_z8v54/0-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.090185 ms
+Results saved to /tmp/rmsnorm-compare-l0_z8v54/0-triton.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.108274 ms
+Results saved to /tmp/rmsnorm-compare-l0_z8v54/1-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.098519 ms
+Results saved to /tmp/rmsnorm-compare-l0_z8v54/1-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.066322 ms
+Results saved to /tmp/rmsnorm-compare-l0_z8v54/1-triton.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.721870 ms
+Results saved to /tmp/rmsnorm-compare-l0_z8v54/2-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.657601 ms
+Results saved to /tmp/rmsnorm-compare-l0_z8v54/2-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.079666 ms
+Results saved to /tmp/rmsnorm-compare-l0_z8v54/2-triton.json
+# RMSNorm comparison
+
+Times are median per-call trial averages with reused inputs.
+Ratios are baseline / Triton; below 1.0x means Triton is slower.
+
+| Shape | Dtype | Triton warps | Eager (ms) | Native (ms) | Triton (ms) | Eager/Triton | Native/Triton |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 x 4096 | float16 | 2 | 0.096046 | 0.073991 | 0.090185 | 1.06x | 0.82x |
+| 128 x 4096 | float16 | 2 | 0.108274 | 0.098519 | 0.066322 | 1.63x | 1.49x |
+| 1024 x 4096 | float16 | 2 | 0.721870 | 0.657601 | 0.079666 | 9.06x | 8.25x |
+
+Environment details and raw timings: `comparison.json`.
+
+Reports saved to /tmp/rmsnorm-sweep-ouj3_0qh/warps-2
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.095581 ms
+Results saved to /tmp/rmsnorm-compare-8_2ujdxr/0-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.072784 ms
+Results saved to /tmp/rmsnorm-compare-8_2ujdxr/0-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.090432 ms
+Results saved to /tmp/rmsnorm-compare-8_2ujdxr/0-triton.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.095960 ms
+Results saved to /tmp/rmsnorm-compare-8_2ujdxr/1-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.085329 ms
+Results saved to /tmp/rmsnorm-compare-8_2ujdxr/1-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.067203 ms
+Results saved to /tmp/rmsnorm-compare-8_2ujdxr/1-triton.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.721950 ms
+Results saved to /tmp/rmsnorm-compare-8_2ujdxr/2-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.657673 ms
+Results saved to /tmp/rmsnorm-compare-8_2ujdxr/2-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.078070 ms
+Results saved to /tmp/rmsnorm-compare-8_2ujdxr/2-triton.json
+# RMSNorm comparison
+
+Times are median per-call trial averages with reused inputs.
+Ratios are baseline / Triton; below 1.0x means Triton is slower.
+
+| Shape | Dtype | Triton warps | Eager (ms) | Native (ms) | Triton (ms) | Eager/Triton | Native/Triton |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 x 4096 | float16 | 4 | 0.095581 | 0.072784 | 0.090432 | 1.06x | 0.80x |
+| 128 x 4096 | float16 | 4 | 0.095960 | 0.085329 | 0.067203 | 1.43x | 1.27x |
+| 1024 x 4096 | float16 | 4 | 0.721950 | 0.657673 | 0.078070 | 9.25x | 8.42x |
+
+Environment details and raw timings: `comparison.json`.
+
+Reports saved to /tmp/rmsnorm-sweep-ouj3_0qh/warps-4
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.091857 ms
+Results saved to /tmp/rmsnorm-compare-grmncsvq/0-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.076330 ms
+Results saved to /tmp/rmsnorm-compare-grmncsvq/0-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(1, 4096) | dtype=float16
+Median per-call trial average: 0.062780 ms
+Results saved to /tmp/rmsnorm-compare-grmncsvq/0-triton.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.103739 ms
+Results saved to /tmp/rmsnorm-compare-grmncsvq/1-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.109326 ms
+Results saved to /tmp/rmsnorm-compare-grmncsvq/1-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(128, 4096) | dtype=float16
+Median per-call trial average: 0.065372 ms
+Results saved to /tmp/rmsnorm-compare-grmncsvq/1-triton.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+eager | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.721944 ms
+Results saved to /tmp/rmsnorm-compare-grmncsvq/2-eager.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+native | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.657115 ms
+Results saved to /tmp/rmsnorm-compare-grmncsvq/2-native.json
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+triton | Tesla T4 | shape=(1024, 4096) | dtype=float16
+Median per-call trial average: 0.076338 ms
+Results saved to /tmp/rmsnorm-compare-grmncsvq/2-triton.json
+# RMSNorm comparison
+
+Times are median per-call trial averages with reused inputs.
+Ratios are baseline / Triton; below 1.0x means Triton is slower.
+
+| Shape | Dtype | Triton warps | Eager (ms) | Native (ms) | Triton (ms) | Eager/Triton | Native/Triton |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 x 4096 | float16 | 8 | 0.091857 | 0.076330 | 0.062780 | 1.46x | 1.22x |
+| 128 x 4096 | float16 | 8 | 0.103739 | 0.109326 | 0.065372 | 1.59x | 1.67x |
+| 1024 x 4096 | float16 | 8 | 0.721944 | 0.657115 | 0.076338 | 9.46x | 8.61x |
+
+Environment details and raw timings: `comparison.json`.
+
+Reports saved to /tmp/rmsnorm-sweep-ouj3_0qh/warps-8
+# Triton warp sweep
+
+Times are median per-call trial averages with reused inputs.
+The lowest observed median wins; exact ties prefer fewer warps.
+Small differences may be measurement noise. Kernel defaults are unchanged.
+
+| Shape | Dtype | 1 warp (ms) | 2 warps (ms) | 4 warps (ms) | 8 warps (ms) | Fastest observed warps |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 x 4096 | float16 | 0.065209 | 0.090185 | 0.090432 | 0.062780 | 8 |
+| 128 x 4096 | float16 | 0.062104 | 0.066322 | 0.067203 | 0.065372 | 1 |
+| 1024 x 4096 | float16 | 0.078780 | 0.079666 | 0.078070 | 0.076338 | 8 |
+
+Full comparison reports and raw timings: `sweep.json`.
+
+Reports saved to /content/rmsnorm-gpu-lab/results/20261223T163045Z-dc5ca288/warp-sweep

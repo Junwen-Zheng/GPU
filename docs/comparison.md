@@ -24,4 +24,4 @@ Report tests run without PyTorch or a GPU:
 python -m unittest discover -s tests -p 'test_comp*.py' -v
 ```
 
-GPU validation and performance measurements: pending.
+GPU checks passed on a Colab T4; see [results](t4-results.md).

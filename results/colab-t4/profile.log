@@ -1,0 +1,17 @@
+/content/rmsnorm-colab-env/lib/python3.13/site-packages/torch/_subclasses/functional_tensor.py:275: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:81.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+-------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                     Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+          _rmsnorm_kernel         0.00%       0.000us         0.00%       0.000us       0.000us     372.471us       100.00%     372.471us      74.494us             5  
+           rmsnorm_triton         0.00%       0.000us         0.00%       0.000us       0.000us     372.471us       100.00%     372.471us      74.494us             5  
+           rmsnorm_triton        91.86%       3.050ms        97.90%       3.250ms     649.960us       0.000us         0.00%       0.000us       0.000us             5  
+         aten::empty_like         0.64%      21.085us         3.11%     103.375us      20.675us       0.000us         0.00%       0.000us       0.000us             5  
+      aten::empty_strided         2.48%      82.290us         2.48%      82.290us      16.458us       0.000us         0.00%       0.000us       0.000us             5  
+           cuLaunchKernel         2.92%      96.897us         2.92%      96.897us      19.379us       0.000us         0.00%       0.000us       0.000us             5  
+    cudaDeviceSynchronize         2.10%      69.848us         2.10%      69.848us      34.924us       0.000us         0.00%       0.000us       0.000us             2  
+-------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 3.320ms
+Self CUDA time total: 372.471us
+
+Trace saved to /content/rmsnorm-gpu-lab/results/20261223T163045Z-dc5ca288/triton.trace.json

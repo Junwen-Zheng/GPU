@@ -15,5 +15,5 @@ The baseline raises an error if compilation is disabled.
 
 Use `python compare.py --include-compiled` for a matched four-way report.
 The default comparison and warp sweep keep their existing three implementations.
-CPU tests exercise the compiled function on a bounded set of inputs; GPU
-correctness and performance measurements remain pending.
+CPU tests exercise the compiled function on a bounded set of inputs.
+GPU checks passed on a Colab T4; see [results](t4-results.md).

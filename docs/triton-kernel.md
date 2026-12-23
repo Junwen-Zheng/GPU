@@ -13,4 +13,4 @@ Tests cover zero rows, large and small inputs, and widths 1, 127, 4096, 4097, 81
 Both implementations use the same timing harness. Results are saved separately.
 
 Kernel design follows the [Triton normalization tutorial](https://triton-lang.org/main/getting-started/tutorials/05-layer-norm.html).
-GPU validation and speedup measurements: pending.
+GPU checks passed on a Colab T4; see [results](t4-results.md).
