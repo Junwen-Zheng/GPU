@@ -13,6 +13,7 @@ and warmup finish before CUDA timing starts. The benchmark measures steady-state
 calls with reused inputs.
 The baseline raises an error if compilation is disabled.
 
-Comparison and sweep commands keep their existing three implementations.
+Use `python compare.py --include-compiled` for a matched four-way report.
+The default comparison and warp sweep keep their existing three implementations.
 CPU tests exercise the compiled function on a bounded set of inputs; GPU
 correctness and performance measurements remain pending.

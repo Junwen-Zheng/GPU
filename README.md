@@ -26,12 +26,14 @@ python benchmark.py --impl compiled
 python benchmark.py --impl triton
 python benchmark.py --impl triton --profile
 python compare.py
+python compare.py --include-compiled
 python compare.py --num-warps 8 --output-dir results/warps-8
 python sweep.py
 ```
 
 Benchmark results: `results/{eager,native,compiled,triton}.json`.
 Three-way comparison: `results/comparison/comparison.json` and `.md`.
+With the compiled baseline: `results/compiled-comparison/comparison.json` and `.md`.
 Warp sweep: `results/warp-sweep/sweep.json` and `.md`.
 Defaults: `[1024, 4096]`, FP16, FP32 accumulation, epsilon `1e-5`.
 The Triton kernel supports contiguous inputs with hidden widths from 1 to 8192.
@@ -39,8 +41,8 @@ Use `--num-warps` to select 1, 2, 4, or 8 (default 4). This setting is recorded 
 
 Timing uses warmed-up CUDA events and reports the median per-call trial average.
 Compilation, input transfers, and profiling are excluded. Inputs are reused.
-Use the same idle GPU for comparisons. `compare.py` and `sweep.py` cover eager,
-native, and Triton. The `torch.compile` benchmark runs separately.
+Use the same idle GPU for comparisons. The default comparison and warp sweep
+cover eager, native, and Triton. Add `--include-compiled` to compare all four.
 Native FP16 rounding may differ; every path must pass the same tolerance.
 
 GPU validation and performance measurements are pending.

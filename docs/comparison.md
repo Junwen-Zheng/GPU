@@ -6,6 +6,7 @@ and settings.
 
 ```bash
 python compare.py
+python compare.py --include-compiled
 python compare.py --dtype float32 --output-dir results/comparison-fp32
 ```
 
@@ -13,10 +14,14 @@ Reports under `results/comparison` include raw timings, environment metadata,
 and eager/Triton and native/Triton ratios. A ratio below 1.0x means Triton is
 slower. Reports are written after all runs pass.
 
+`--include-compiled` adds the Inductor baseline and a compiled/Triton ratio.
+These reports go to `results/compiled-comparison`. Compiler options and Triton
+versions must match the expected configuration. The warp sweep stays three-way.
+
 Report tests run without PyTorch or a GPU:
 
 ```bash
-python -m unittest discover -s tests -p test_compare.py -v
+python -m unittest discover -s tests -p 'test_comp*.py' -v
 ```
 
 GPU validation and performance measurements: pending.

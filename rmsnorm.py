@@ -1,12 +1,6 @@
 import torch
 
-
-COMPILE_OPTIONS = {
-    "backend": "inductor",
-    "mode": "default",
-    "fullgraph": True,
-    "dynamic": False,
-}
+from compile_settings import COMPILE_OPTIONS
 
 
 def rmsnorm(x: torch.Tensor, weight: torch.Tensor, eps: float = 1e-5) -> torch.Tensor:
