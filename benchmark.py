@@ -12,7 +12,7 @@ import statistics
 
 import torch
 
-from rmsnorm import rmsnorm, rmsnorm_native
+from rmsnorm import COMPILE_OPTIONS, make_compiled_rmsnorm, rmsnorm, rmsnorm_native
 
 
 def positive_int(value: str) -> int:
@@ -24,7 +24,7 @@ def positive_int(value: str) -> int:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--impl", choices=("eager", "native", "triton"), default="eager")
+    parser.add_argument("--impl", choices=("eager", "native", "compiled", "triton"), default="eager")
     parser.add_argument("--tokens", type=positive_int, default=1024)
     parser.add_argument("--hidden", type=positive_int, default=4096)
     parser.add_argument("--dtype", choices=("float16", "float32"), default="float16")
@@ -54,6 +54,9 @@ def main() -> None:
     if args.impl == "native":
         run = rmsnorm_native
     triton_version = None
+    if args.impl == "compiled":
+        run = make_compiled_rmsnorm()
+        triton_version = version("triton")
     if args.impl == "triton":
         try:
             from rmsnorm_triton import rmsnorm_triton
@@ -78,7 +81,7 @@ def main() -> None:
     ).to(dtype)
     tolerance = 2e-3 if dtype == torch.float16 else 1e-5
     torch.testing.assert_close(
-        run(sample, weight, eps).cpu(), expected, rtol=tolerance, atol=tolerance
+        run(x, weight, eps)[: sample.shape[0]].cpu(), expected, rtol=tolerance, atol=tolerance
     )
 
     for _ in range(args.warmup):
@@ -124,6 +127,7 @@ def main() -> None:
         "platform": platform.platform(),
         "torch_version": str(torch.__version__),
         "triton_version": triton_version,
+        "compile_options": COMPILE_OPTIONS if args.impl == "compiled" else None,
         "num_warps": args.num_warps if args.impl == "triton" else None,
         "cuda_build_version": torch.version.cuda,
         "gpu": properties.name,

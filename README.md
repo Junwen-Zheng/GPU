@@ -14,6 +14,7 @@ pip install -r requirements-cuda.txt
 ```
 
 For CPU checks only: `pip install -r requirements.txt`.
+The compiled CPU test requires a C++ compiler.
 
 ## Run
 
@@ -21,6 +22,7 @@ For CPU checks only: `pip install -r requirements.txt`.
 python -m unittest discover -s tests -v
 python benchmark.py --impl eager
 python benchmark.py --impl native
+python benchmark.py --impl compiled
 python benchmark.py --impl triton
 python benchmark.py --impl triton --profile
 python compare.py
@@ -28,7 +30,7 @@ python compare.py --num-warps 8 --output-dir results/warps-8
 python sweep.py
 ```
 
-Results: `results/eager.json`, `results/native.json`, and `results/triton.json`.
+Benchmark results: `results/{eager,native,compiled,triton}.json`.
 Three-way comparison: `results/comparison/comparison.json` and `.md`.
 Warp sweep: `results/warp-sweep/sweep.json` and `.md`.
 Defaults: `[1024, 4096]`, FP16, FP32 accumulation, epsilon `1e-5`.
@@ -37,8 +39,8 @@ Use `--num-warps` to select 1, 2, 4, or 8 (default 4). This setting is recorded 
 
 Timing uses warmed-up CUDA events and reports the median per-call trial average.
 Compilation, input transfers, and profiling are excluded. Inputs are reused.
-Compare all implementations on the same idle GPU. Both eager/Triton and
-native/Triton ratios are reported. `torch.compile` is not compared yet.
+Use the same idle GPU for comparisons. `compare.py` and `sweep.py` cover eager,
+native, and Triton. The `torch.compile` benchmark runs separately.
 Native FP16 rounding may differ; every path must pass the same tolerance.
 
 GPU validation and performance measurements are pending.
@@ -47,5 +49,6 @@ GitHub Actions runs CPU tests on Python 3.10 and 3.12; see [CI setup](docs/ci.md
 ## Notes
 
 [Baseline](docs/baseline.md) · [Triton kernel](docs/triton-kernel.md) ·
-[Native baseline](docs/native-baseline.md) · [Comparison](docs/comparison.md) ·
+[Native baseline](docs/native-baseline.md) · [Compiled baseline](docs/compiled-baseline.md) ·
+[Comparison](docs/comparison.md) ·
 [Launch settings](docs/launch-settings.md) · [Warp sweep](docs/warp-sweep.md)
