@@ -42,6 +42,7 @@ native/Triton ratios are reported. `torch.compile` is not compared yet.
 Native FP16 rounding may differ; every path must pass the same tolerance.
 
 GPU validation and performance measurements are pending.
+GitHub Actions runs CPU tests on Python 3.10 and 3.12; see [CI setup](docs/ci.md).
 
 ## Notes
 
