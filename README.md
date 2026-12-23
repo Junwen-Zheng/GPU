@@ -20,18 +20,13 @@ The compiled CPU test requires a C++ compiler.
 
 ```bash
 python -m unittest discover -s tests -v
-python benchmark.py --impl eager
-python benchmark.py --impl native
-python benchmark.py --impl compiled
-python benchmark.py --impl triton
-python benchmark.py --impl triton --profile
-python compare.py
+python validate_gpu.py
 python compare.py --include-compiled
-python compare.py --num-warps 8 --output-dir results/warps-8
 python sweep.py
 ```
 
 Benchmark results: `results/{eager,native,compiled,triton}.json`.
+GPU correctness report: `results/gpu-validation.json`.
 Three-way comparison: `results/comparison/comparison.json` and `.md`.
 With the compiled baseline: `results/compiled-comparison/comparison.json` and `.md`.
 Warp sweep: `results/warp-sweep/sweep.json` and `.md`.
@@ -54,3 +49,5 @@ GitHub Actions runs CPU tests on Python 3.10 and 3.12; see [CI setup](docs/ci.md
 [Native baseline](docs/native-baseline.md) · [Compiled baseline](docs/compiled-baseline.md) ·
 [Comparison](docs/comparison.md) ·
 [Launch settings](docs/launch-settings.md) · [Warp sweep](docs/warp-sweep.md)
+
+[GPU validation](docs/gpu-validation.md)
