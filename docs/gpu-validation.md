@@ -17,6 +17,5 @@ existing report unchanged.
 
 After validation passes, run `python compare.py --include-compiled`,
 `python sweep.py`, and `python benchmark.py --impl triton --profile` on the same GPU.
-These measurements are needed for the remaining optimization and results work.
-
-GPU execution has not been validated in the authoring environment.
+The [Colab T4 run](t4-results.md) passed all four tests and completed these measurements.
+The authoring machine still has no CUDA device.

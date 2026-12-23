@@ -1,0 +1,37 @@
+{
+  "created_utc": "2026-12-23T16:31:06.786521+00:00",
+  "environment": {
+    "python_version": "3.13.18",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "torch_version": "2.6.0+cu124",
+    "triton_version": "3.2.0",
+    "cuda_build_version": "12.4",
+    "driver_version": "580.82.07",
+    "device_index": 0,
+    "gpu": "Tesla T4",
+    "compute_capability": [
+      7,
+      5
+    ],
+    "gpu_total_memory_bytes": 15637086208
+  },
+  "source_sha256": {
+    "rmsnorm.py": "1d9faa4eb211b12782e054ed0448cd8cbcfed2b9508953025e4b5d3374bf115a",
+    "rmsnorm_triton.py": "f4948a0fb525cb91997782a044293ad083a5647654bfc126ab21cefab1534fda",
+    "compile_settings.py": "bfb8322f4ffca0d8f4b96c10e77ae486ae6fe866ee131b56df0404db889e270b",
+    "tests/test_rmsnorm.py": "23dc91d08fc95358fd476492fcd3a026a217b3374dafd1d0cdbea94171304cbb"
+  },
+  "status": "passed",
+  "tests_run": 4,
+  "passed_tests": [
+    "test_rmsnorm.RMSNormTests.test_cuda",
+    "test_rmsnorm.RMSNormTests.test_native_cuda",
+    "test_rmsnorm.RMSNormTests.test_compiled_cuda",
+    "test_rmsnorm.RMSNormTests.test_triton"
+  ],
+  "failures": [],
+  "errors": [],
+  "skipped": [],
+  "expected_failures": [],
+  "unexpected_successes": []
+}

@@ -17,4 +17,4 @@ overflow on the large-input test ([implementation](https://github.com/pytorch/py
 Native FP16 rounding can differ from the explicit eager function; the
 float64 reference and tolerances still apply.
 
-GPU validation and performance measurements: pending.
+GPU checks passed on a Colab T4; see [results](t4-results.md).
