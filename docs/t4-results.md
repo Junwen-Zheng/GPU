@@ -28,7 +28,8 @@ The separate Triton trace at `[1024, 4096]` contains five GPU kernel events:
 The ordered sweep recorded 76.338 µs with eight warps versus 78.070 µs with four
 at 1024 tokens, about 2.2% lower. However, the identical one-token four-warp case
 changed from 66.474 µs in the comparison to 90.432 µs in the sweep, a 36% increase.
-The default stays at four warps; repeat runs are needed to confirm a tuning gain.
+The [six-pair follow-up](warp-confirmation.md) favored eight warps in four pairs
+but recorded 24.1% and 12.2% regressions in the other two. The default stays at four.
 
 NumPy import warnings did not prevent these Torch-only checks. Ignored
 `BrokenPipeError` messages appeared after validation or compiled results were

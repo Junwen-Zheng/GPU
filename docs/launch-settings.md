@@ -8,5 +8,5 @@ python benchmark.py --impl triton --num-warps 8 --output results/triton-warps-8.
 python compare.py --num-warps 8 --output-dir results/warps-8
 ```
 
-These are manual configurations. The [T4 sweep](t4-results.md) keeps the default
-at four warps; repeat measurements are needed to confirm a tuned setting.
+These are manual configurations. The [paired T4 measurements](warp-confirmation.md)
+showed mixed results for eight warps, so the default stays at four.
