@@ -3,7 +3,7 @@ import unittest
 
 import torch
 
-from rmsnorm import rmsnorm
+from rmsnorm import rmsnorm, rmsnorm_native
 
 CUDA_AVAILABLE = torch.cuda.is_available() and torch.version.cuda is not None
 TRITON_AVAILABLE = importlib.util.find_spec("triton") is not None
@@ -38,9 +38,16 @@ class RMSNormTests(unittest.TestCase):
     def test_cpu(self) -> None:
         self.check_device("cpu")
 
+    def test_native_cpu(self) -> None:
+        self.check_device("cpu", rmsnorm_native)
+
     @unittest.skipUnless(CUDA_AVAILABLE, "NVIDIA CUDA unavailable")
     def test_cuda(self) -> None:
         self.check_device("cuda")
+
+    @unittest.skipUnless(CUDA_AVAILABLE, "NVIDIA CUDA unavailable")
+    def test_native_cuda(self) -> None:
+        self.check_device("cuda", rmsnorm_native)
 
     @unittest.skipUnless(CUDA_AVAILABLE and TRITON_AVAILABLE, "NVIDIA CUDA and Triton required")
     def test_triton(self) -> None:

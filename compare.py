@@ -15,33 +15,40 @@ MATCH_FIELDS = (
 )
 
 
-def make_comparison(eager: dict, triton: dict) -> dict:
-    if eager.get("implementation") != "pytorch_eager_rmsnorm":
-        raise ValueError("Expected an eager benchmark result.")
-    if triton.get("implementation") != "triton_rmsnorm":
-        raise ValueError("Expected a Triton benchmark result.")
-    for field in MATCH_FIELDS:
-        if field not in eager or field not in triton or eager[field] != triton[field]:
-            raise ValueError(f"Benchmark metadata does not match: {field}")
-    for result in (eager, triton):
+def make_comparison(eager: dict, native: dict, triton: dict) -> dict:
+    records = (
+        ("pytorch_eager_rmsnorm", eager),
+        ("pytorch_native_rmsnorm", native),
+        ("triton_rmsnorm", triton),
+    )
+    for implementation, result in records:
+        if result.get("implementation") != implementation:
+            raise ValueError(f"Expected a {implementation} benchmark result.")
+        for field in MATCH_FIELDS:
+            if field not in result or field not in triton or result[field] != triton[field]:
+                raise ValueError(f"Benchmark metadata does not match: {field}")
         if result.get("sampled_correctness") != "passed_against_cpu_float64_rms_norm":
-            raise ValueError("Both implementations must pass the correctness check.")
+            raise ValueError("All implementations must pass the correctness check.")
         latency = result.get("median_ms_per_call")
         if (
             isinstance(latency, bool) or not isinstance(latency, (int, float))
             or not math.isfinite(latency) or latency <= 0
         ):
             raise ValueError("Latency must be a finite positive number.")
-    speedup = eager["median_ms_per_call"] / triton["median_ms_per_call"]
-    if not math.isfinite(speedup) or speedup <= 0:
+    eager_speedup = eager["median_ms_per_call"] / triton["median_ms_per_call"]
+    native_speedup = native["median_ms_per_call"] / triton["median_ms_per_call"]
+    if any(not math.isfinite(value) or value <= 0 for value in (eager_speedup, native_speedup)):
         raise ValueError("Speedup must be a finite positive number.")
     return {
         "shape": eager["shape"],
         "dtype": eager["dtype"],
         "eager_ms": eager["median_ms_per_call"],
+        "native_ms": native["median_ms_per_call"],
         "triton_ms": triton["median_ms_per_call"],
-        "speedup": speedup,
+        "speedup_vs_eager": eager_speedup,
+        "speedup_vs_native": native_speedup,
         "eager": eager,
+        "native": native,
         "triton": triton,
     }
 
@@ -50,30 +57,30 @@ def render_markdown(comparisons: list[dict]) -> str:
     lines = [
         "# RMSNorm comparison", "",
         "Times are median per-call trial averages with reused inputs.",
-        "Speedup = eager / Triton; below 1.0x means Triton is slower.", "",
-        "| Shape | Dtype | Eager (ms) | Triton (ms) | Speedup |",
-        "| --- | --- | ---: | ---: | ---: |",
+        "Ratios are baseline / Triton; below 1.0x means Triton is slower.", "",
+        "| Shape | Dtype | Eager (ms) | Native (ms) | Triton (ms) | Eager/Triton | Native/Triton |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for result in comparisons:
         tokens, hidden = result["shape"]
         lines.append(
             f"| {tokens} x {hidden} | {result['dtype']} | "
-            f"{result['eager_ms']:.6f} | {result['triton_ms']:.6f} | "
-            f"{result['speedup']:.2f}x |"
+            f"{result['eager_ms']:.6f} | {result['native_ms']:.6f} | {result['triton_ms']:.6f} | "
+            f"{result['speedup_vs_eager']:.2f}x | {result['speedup_vs_native']:.2f}x |"
         )
     lines.extend(["", "Environment details and raw timings: `comparison.json`."])
     return "\n".join(lines) + "\n"
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Compare eager and Triton RMSNorm.")
+    parser = argparse.ArgumentParser(description="Compare eager, native PyTorch, and Triton RMSNorm.")
     parser.add_argument("--tokens", type=int, nargs="+", default=[1, 128, 1024])
     parser.add_argument("--hidden", type=int, default=4096)
     parser.add_argument("--dtype", choices=("float16", "float32"), default="float16")
     parser.add_argument("--warmup", type=int, default=25)
     parser.add_argument("--trials", type=int, default=20)
     parser.add_argument("--calls-per-trial", type=int, default=50)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/day03"))
+    parser.add_argument("--output-dir", type=Path, default=Path("results/day04"))
     args = parser.parse_args()
     counts = [*args.tokens, args.hidden, args.warmup, args.trials, args.calls_per_trial]
     if any(count <= 0 for count in counts):
@@ -90,7 +97,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="rmsnorm-compare-") as temporary:
         for case, tokens in enumerate(args.tokens):
             results = {}
-            for implementation in ("eager", "triton"):
+            for implementation in ("eager", "native", "triton"):
                 output = Path(temporary) / f"{case}-{implementation}.json"
                 command = [
                     sys.executable, str(benchmark), "--impl", implementation,
@@ -102,11 +109,11 @@ def main() -> None:
                 ]
                 subprocess.run(command, check=True, cwd=benchmark.parent)
                 results[implementation] = json.loads(output.read_text(encoding="utf-8"))
-            comparisons.append(make_comparison(results["eager"], results["triton"]))
+            comparisons.append(make_comparison(results["eager"], results["native"], results["triton"]))
 
     report = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
-        "comparison": "pytorch_eager_vs_triton",
+        "comparison": "pytorch_eager_native_vs_triton",
         "results": comparisons,
     }
     report_json = json.dumps(report, indent=2, allow_nan=False) + "\n"

@@ -14,7 +14,7 @@ import compare
 from compare import make_comparison, render_markdown
 
 
-def result_pair():
+def result_triplet():
     eager = {
         "implementation": "pytorch_eager_rmsnorm",
         "shape": [1024, 4096],
@@ -26,7 +26,7 @@ def result_pair():
         "gpu_total_memory_bytes": 24 * 1024**3,
         "python_version": "3.12.16",
         "platform": "Linux",
-        "torch_version": "2.4.1",
+        "torch_version": "2.6.0",
         "cuda_build_version": "12.1",
         "warmup_calls": 25,
         "trials": 20,
@@ -36,16 +36,18 @@ def result_pair():
         "median_ms_per_call": 0.2,
         "triton_version": None,
     }
+    native = copy.deepcopy(eager)
+    native.update(implementation="pytorch_native_rmsnorm", median_ms_per_call=0.15)
     fused = copy.deepcopy(eager)
     fused.update(
         implementation="triton_rmsnorm", median_ms_per_call=0.1, triton_version="3.0.0"
     )
-    return eager, fused
+    return eager, native, fused
 
 
 def write_benchmark_result(command, **kwargs):
     options = dict(zip(command[2::2], command[3::2]))
-    result = result_pair()[options["--impl"] == "triton"]
+    result = result_triplet()[("eager", "native", "triton").index(options["--impl"])]
     result.update(
         shape=[int(options["--tokens"]), int(options["--hidden"])],
         dtype=options["--dtype"],
@@ -59,20 +61,32 @@ def write_benchmark_result(command, **kwargs):
 
 class ComparisonTests(unittest.TestCase):
     def test_matching_results(self):
-        eager, fused = result_pair()
-        comparison = make_comparison(eager, fused)
+        eager, native, fused = result_triplet()
+        comparison = make_comparison(eager, native, fused)
         self.assertEqual(comparison["shape"], [1024, 4096])
         self.assertEqual(comparison["dtype"], "float16")
         self.assertEqual(comparison["eager_ms"], 0.2)
+        self.assertEqual(comparison["native_ms"], 0.15)
         self.assertEqual(comparison["triton_ms"], 0.1)
-        self.assertEqual(comparison["speedup"], 2.0)
+        self.assertEqual(comparison["speedup_vs_eager"], 2.0)
+        self.assertAlmostEqual(comparison["speedup_vs_native"], 1.5)
         self.assertEqual(comparison["eager"], eager)
+        self.assertEqual(comparison["native"], native)
         self.assertEqual(comparison["triton"], fused)
 
     def test_slowdown_is_preserved(self):
-        eager, fused = result_pair()
+        eager, native, fused = result_triplet()
         fused["median_ms_per_call"] = 0.4
-        self.assertEqual(make_comparison(eager, fused)["speedup"], 0.5)
+        comparison = make_comparison(eager, native, fused)
+        self.assertEqual(comparison["speedup_vs_eager"], 0.5)
+        self.assertAlmostEqual(comparison["speedup_vs_native"], 0.375)
+
+    def test_native_can_beat_triton_while_eager_does_not(self):
+        eager, native, fused = result_triplet()
+        native["median_ms_per_call"] = 0.05
+        comparison = make_comparison(eager, native, fused)
+        self.assertEqual(comparison["speedup_vs_eager"], 2.0)
+        self.assertEqual(comparison["speedup_vs_native"], 0.5)
 
     def test_mismatched_metadata(self):
         replacements = {
@@ -85,7 +99,7 @@ class ComparisonTests(unittest.TestCase):
             "gpu_total_memory_bytes": 48 * 1024**3,
             "python_version": "3.11.15",
             "platform": "Windows",
-            "torch_version": "2.5.0",
+            "torch_version": "2.7.0",
             "cuda_build_version": "12.4",
             "warmup_calls": 50,
             "trials": 10,
@@ -93,59 +107,65 @@ class ComparisonTests(unittest.TestCase):
             "timing_method": "wall_clock",
         }
         for key, value in replacements.items():
-            with self.subTest(field=key):
-                eager, fused = result_pair()
-                fused[key] = value
-                with self.assertRaises(ValueError):
-                    make_comparison(eager, fused)
+            for index in (1, 2):
+                with self.subTest(field=key, result=index):
+                    records = result_triplet()
+                    records[index][key] = value
+                    with self.assertRaises(ValueError):
+                        make_comparison(*records)
 
     def test_missing_metadata(self):
-        fields = set(result_pair()[0]) - {"triton_version"}
+        fields = set(result_triplet()[0]) - {"triton_version"}
         for field in fields:
-            for missing_from in ("eager", "triton", "both"):
+            for missing_from in (0, 1, 2, "all"):
                 with self.subTest(field=field, missing_from=missing_from):
-                    eager, fused = result_pair()
-                    if missing_from in ("eager", "both"):
-                        del eager[field]
-                    if missing_from in ("triton", "both"):
-                        del fused[field]
+                    records = result_triplet()
+                    for index, record in enumerate(records):
+                        if missing_from in (index, "all"):
+                            del record[field]
                     with self.assertRaises(ValueError):
-                        make_comparison(eager, fused)
+                        make_comparison(*records)
 
     def test_wrong_implementation(self):
-        for index in (0, 1):
+        for index in (0, 1, 2):
             with self.subTest(result=index):
-                pair = result_pair()
-                pair[index]["implementation"] = "unknown"
+                records = result_triplet()
+                records[index]["implementation"] = "unknown"
                 with self.assertRaises(ValueError):
-                    make_comparison(*pair)
+                    make_comparison(*records)
 
     def test_failed_correctness(self):
-        for index in (0, 1):
+        for index in (0, 1, 2):
             with self.subTest(result=index):
-                pair = result_pair()
-                pair[index]["sampled_correctness"] = "failed"
+                records = result_triplet()
+                records[index]["sampled_correctness"] = "failed"
                 with self.assertRaises(ValueError):
-                    make_comparison(*pair)
+                    make_comparison(*records)
 
     def test_invalid_latencies(self):
         for value in (0, -1, math.nan, math.inf, -math.inf, True, False, "0.1", None):
-            for index in (0, 1):
+            for index in (0, 1, 2):
                 with self.subTest(value=value, result=index):
-                    pair = result_pair()
-                    pair[index]["median_ms_per_call"] = value
+                    records = result_triplet()
+                    records[index]["median_ms_per_call"] = value
                     with self.assertRaises(ValueError):
-                        make_comparison(*pair)
+                        make_comparison(*records)
 
     def test_markdown_table(self):
-        eager, fused = result_pair()
-        faster = make_comparison(eager, fused)
+        eager, native, fused = result_triplet()
+        faster = make_comparison(eager, native, fused)
         fused["median_ms_per_call"] = 0.4
-        slower = make_comparison(eager, fused)
+        slower = make_comparison(eager, native, fused)
         markdown = render_markdown([faster, slower])
-        for label in ("Shape", "Dtype", "Eager (ms)", "Triton (ms)", "Speedup"):
+        for label in (
+            "Shape", "Dtype", "Eager (ms)", "Native (ms)", "Triton (ms)",
+            "Eager/Triton", "Native/Triton",
+        ):
             self.assertIn(label, markdown)
-        for value in ("float16", "0.200000", "0.100000", "0.400000", "2.00x", "0.50x"):
+        for value in (
+            "float16", "0.200000", "0.150000", "0.100000", "0.400000",
+            "2.00x", "1.50x", "0.50x", "0.37x",
+        ):
             self.assertIn(value, markdown)
 
     def test_main_forwards_settings_and_writes_reports(self):
@@ -162,7 +182,7 @@ class ComparisonTests(unittest.TestCase):
                 redirect_stdout(io.StringIO()),
             ):
                 compare.main()
-            self.assertEqual(run.call_count, 4)
+            self.assertEqual(run.call_count, 6)
             pairs = []
             for call in run.call_args_list:
                 command = call.args[0]
@@ -176,12 +196,17 @@ class ComparisonTests(unittest.TestCase):
                 self.assertEqual(command[0], sys.executable)
                 self.assertEqual(Path(command[1]), Path(compare.__file__).with_name("benchmark.py"))
                 self.assertEqual(call.kwargs, {"check": True, "cwd": Path(compare.__file__).parent})
-            self.assertEqual(pairs, [("3", "eager"), ("3", "triton"), ("17", "eager"), ("17", "triton")])
+            self.assertEqual(pairs, [
+                ("3", "eager"), ("3", "native"), ("3", "triton"),
+                ("17", "eager"), ("17", "native"), ("17", "triton"),
+            ])
             report = json.loads((output / "comparison.json").read_text(encoding="utf-8"))
             self.assertEqual(set(report), {"created_utc", "comparison", "results"})
-            self.assertEqual(report["comparison"], "pytorch_eager_vs_triton")
+            self.assertEqual(report["comparison"], "pytorch_eager_native_vs_triton")
             self.assertEqual([item["shape"] for item in report["results"]], [[3, 127], [17, 127]])
-            self.assertEqual([item["speedup"] for item in report["results"]], [2.0, 2.0])
+            self.assertEqual([item["speedup_vs_eager"] for item in report["results"]], [2.0, 2.0])
+            for item in report["results"]:
+                self.assertAlmostEqual(item["speedup_vs_native"], 1.5)
             self.assertEqual(
                 (output / "comparison.md").read_text(encoding="utf-8"),
                 render_markdown(report["results"]),
@@ -207,7 +232,7 @@ class ComparisonTests(unittest.TestCase):
                     self.assertRaises(subprocess.CalledProcessError),
                 ):
                     compare.main()
-                self.assertEqual(run.call_count, 2)
+                self.assertEqual(run.call_count, 3)
                 command = run.call_args_list[0].args[0]
                 self.assertEqual(command[command.index("--tokens") + 1], "1")
                 if existing:

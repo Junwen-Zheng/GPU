@@ -1,4 +1,4 @@
-"""Benchmark or profile eager and Triton RMSNorm."""
+"""Benchmark or profile PyTorch and Triton RMSNorm."""
 
 import argparse
 from datetime import datetime, timezone
@@ -11,7 +11,7 @@ import statistics
 
 import torch
 
-from rmsnorm import rmsnorm
+from rmsnorm import rmsnorm, rmsnorm_native
 
 
 def positive_int(value: str) -> int:
@@ -23,7 +23,7 @@ def positive_int(value: str) -> int:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--impl", choices=("eager", "triton"), default="eager")
+    parser.add_argument("--impl", choices=("eager", "native", "triton"), default="eager")
     parser.add_argument("--tokens", type=positive_int, default=1024)
     parser.add_argument("--hidden", type=positive_int, default=4096)
     parser.add_argument("--dtype", choices=("float16", "float32"), default="float16")
@@ -49,6 +49,8 @@ def main() -> None:
         raise SystemExit("Disable TRITON_INTERPRET before benchmarking.")
 
     run = rmsnorm
+    if args.impl == "native":
+        run = rmsnorm_native
     triton_version = None
     if args.impl == "triton":
         try:
@@ -112,7 +114,9 @@ def main() -> None:
 
     properties = torch.cuda.get_device_properties(torch.cuda.current_device())
     result = {
-        "implementation": "pytorch_eager_rmsnorm" if args.impl == "eager" else "triton_rmsnorm",
+        "implementation": (
+            "triton_rmsnorm" if args.impl == "triton" else f"pytorch_{args.impl}_rmsnorm"
+        ),
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "python_version": platform.python_version(),
         "platform": platform.platform(),
