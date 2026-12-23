@@ -17,8 +17,12 @@ def _rmsnorm_kernel(X, W, Y, HIDDEN: tl.constexpr, EPS: tl.constexpr, BLOCK: tl.
     tl.store(Y + row * HIDDEN + cols, y, mask=mask)
 
 
-def rmsnorm_triton(x: torch.Tensor, weight: torch.Tensor, eps: float = 1e-5) -> torch.Tensor:
+def rmsnorm_triton(
+    x: torch.Tensor, weight: torch.Tensor, eps: float = 1e-5, *, num_warps: int = 4
+) -> torch.Tensor:
     """Forward-only RMSNorm for contiguous CUDA tensors."""
+    if type(num_warps) is not int or num_warps not in (1, 2, 4, 8):
+        raise ValueError("num_warps must be 1, 2, 4, or 8.")
     if x.ndim != 2 or weight.ndim != 1 or weight.shape[0] != x.shape[1]:
         raise ValueError("Expected x[tokens, hidden] and weight[hidden].")
     if x.device.type != "cuda" or x.device != weight.device or torch.version.cuda is None:
@@ -41,7 +45,7 @@ def rmsnorm_triton(x: torch.Tensor, weight: torch.Tensor, eps: float = 1e-5) -> 
             HIDDEN=x.shape[1],
             EPS=eps,
             BLOCK=triton.next_power_of_2(x.shape[1]),
-            num_warps=4,
+            num_warps=num_warps,
             enable_fp_fusion=False,
         )
     return y

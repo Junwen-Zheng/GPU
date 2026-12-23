@@ -24,6 +24,14 @@ def make_comparison(eager: dict, native: dict, triton: dict) -> dict:
     for implementation, result in records:
         if result.get("implementation") != implementation:
             raise ValueError(f"Expected a {implementation} benchmark result.")
+        if "num_warps" not in result:
+            raise ValueError("Missing launch metadata: num_warps")
+        num_warps = result["num_warps"]
+        if implementation == "triton_rmsnorm":
+            if type(num_warps) is not int or num_warps not in (1, 2, 4, 8):
+                raise ValueError("Triton num_warps must be 1, 2, 4, or 8.")
+        elif num_warps is not None:
+            raise ValueError("PyTorch results must have num_warps=null.")
         for field in MATCH_FIELDS:
             if field not in result or field not in triton or result[field] != triton[field]:
                 raise ValueError(f"Benchmark metadata does not match: {field}")
@@ -42,6 +50,7 @@ def make_comparison(eager: dict, native: dict, triton: dict) -> dict:
     return {
         "shape": eager["shape"],
         "dtype": eager["dtype"],
+        "num_warps": triton["num_warps"],
         "eager_ms": eager["median_ms_per_call"],
         "native_ms": native["median_ms_per_call"],
         "triton_ms": triton["median_ms_per_call"],
@@ -58,13 +67,13 @@ def render_markdown(comparisons: list[dict]) -> str:
         "# RMSNorm comparison", "",
         "Times are median per-call trial averages with reused inputs.",
         "Ratios are baseline / Triton; below 1.0x means Triton is slower.", "",
-        "| Shape | Dtype | Eager (ms) | Native (ms) | Triton (ms) | Eager/Triton | Native/Triton |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+        "| Shape | Dtype | Triton warps | Eager (ms) | Native (ms) | Triton (ms) | Eager/Triton | Native/Triton |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for result in comparisons:
         tokens, hidden = result["shape"]
         lines.append(
-            f"| {tokens} x {hidden} | {result['dtype']} | "
+            f"| {tokens} x {hidden} | {result['dtype']} | {result['num_warps']} | "
             f"{result['eager_ms']:.6f} | {result['native_ms']:.6f} | {result['triton_ms']:.6f} | "
             f"{result['speedup_vs_eager']:.2f}x | {result['speedup_vs_native']:.2f}x |"
         )
@@ -77,10 +86,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--tokens", type=int, nargs="+", default=[1, 128, 1024])
     parser.add_argument("--hidden", type=int, default=4096)
     parser.add_argument("--dtype", choices=("float16", "float32"), default="float16")
+    parser.add_argument("--num-warps", type=int, choices=(1, 2, 4, 8), default=4)
     parser.add_argument("--warmup", type=int, default=25)
     parser.add_argument("--trials", type=int, default=20)
     parser.add_argument("--calls-per-trial", type=int, default=50)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/day04"))
+    parser.add_argument("--output-dir", type=Path, default=Path("results/comparison"))
     args = parser.parse_args()
     counts = [*args.tokens, args.hidden, args.warmup, args.trials, args.calls_per_trial]
     if any(count <= 0 for count in counts):
@@ -107,8 +117,12 @@ def main() -> None:
                     "--calls-per-trial", str(args.calls_per_trial),
                     "--output", str(output),
                 ]
+                if implementation == "triton":
+                    command.extend(["--num-warps", str(args.num_warps)])
                 subprocess.run(command, check=True, cwd=benchmark.parent)
                 results[implementation] = json.loads(output.read_text(encoding="utf-8"))
+            if results["triton"].get("num_warps") != args.num_warps:
+                raise ValueError("Triton result does not match the requested num_warps.")
             comparisons.append(make_comparison(results["eager"], results["native"], results["triton"]))
 
     report = {

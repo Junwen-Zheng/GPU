@@ -1,4 +1,5 @@
 import importlib.util
+from functools import partial
 import unittest
 
 import torch
@@ -53,7 +54,9 @@ class RMSNormTests(unittest.TestCase):
     def test_triton(self) -> None:
         from rmsnorm_triton import rmsnorm_triton
 
-        self.check_device("cuda", rmsnorm_triton)
+        for num_warps in (1, 2, 4, 8):
+            with self.subTest(num_warps=num_warps):
+                self.check_device("cuda", partial(rmsnorm_triton, num_warps=num_warps))
 
 
 if __name__ == "__main__":

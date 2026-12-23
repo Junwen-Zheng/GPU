@@ -2,6 +2,7 @@
 
 import argparse
 from datetime import datetime, timezone
+from functools import partial
 from importlib.metadata import version
 import json
 import os
@@ -27,6 +28,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--tokens", type=positive_int, default=1024)
     parser.add_argument("--hidden", type=positive_int, default=4096)
     parser.add_argument("--dtype", choices=("float16", "float32"), default="float16")
+    parser.add_argument("--num-warps", type=int, choices=(1, 2, 4, 8), default=4)
     parser.add_argument("--warmup", type=positive_int, default=25)
     parser.add_argument("--trials", type=positive_int, default=20)
     parser.add_argument("--calls-per-trial", type=positive_int, default=50)
@@ -57,10 +59,10 @@ def main() -> None:
             from rmsnorm_triton import rmsnorm_triton
         except ModuleNotFoundError as error:
             raise SystemExit("Install GPU dependencies: pip install -r requirements-cuda.txt") from error
-        run = rmsnorm_triton
+        run = partial(rmsnorm_triton, num_warps=args.num_warps)
         triton_version = version("triton")
         if args.hidden > 8192:
-            raise SystemExit("The Day 2 Triton kernel supports hidden <= 8192.")
+            raise SystemExit("The Triton kernel supports hidden <= 8192.")
 
     output = args.output or Path(f"results/{args.impl}.json")
     trace = args.trace or Path(f"results/{args.impl}.trace.json")
@@ -122,6 +124,7 @@ def main() -> None:
         "platform": platform.platform(),
         "torch_version": str(torch.__version__),
         "triton_version": triton_version,
+        "num_warps": args.num_warps if args.impl == "triton" else None,
         "cuda_build_version": torch.version.cuda,
         "gpu": properties.name,
         "compute_capability": [properties.major, properties.minor],

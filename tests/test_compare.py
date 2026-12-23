@@ -1,5 +1,5 @@
 import copy
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import json
 import math
@@ -35,12 +35,14 @@ def result_triplet():
         "sampled_correctness": "passed_against_cpu_float64_rms_norm",
         "median_ms_per_call": 0.2,
         "triton_version": None,
+        "num_warps": None,
     }
     native = copy.deepcopy(eager)
     native.update(implementation="pytorch_native_rmsnorm", median_ms_per_call=0.15)
     fused = copy.deepcopy(eager)
     fused.update(
-        implementation="triton_rmsnorm", median_ms_per_call=0.1, triton_version="3.0.0"
+        implementation="triton_rmsnorm", median_ms_per_call=0.1,
+        triton_version="3.0.0", num_warps=4,
     )
     return eager, native, fused
 
@@ -55,6 +57,8 @@ def write_benchmark_result(command, **kwargs):
         trials=int(options["--trials"]),
         calls_per_trial=int(options["--calls-per-trial"]),
     )
+    if options["--impl"] == "triton":
+        result["num_warps"] = int(options["--num-warps"])
     Path(options["--output"]).write_text(json.dumps(result), encoding="utf-8")
     return subprocess.CompletedProcess(command, 0)
 
@@ -65,6 +69,7 @@ class ComparisonTests(unittest.TestCase):
         comparison = make_comparison(eager, native, fused)
         self.assertEqual(comparison["shape"], [1024, 4096])
         self.assertEqual(comparison["dtype"], "float16")
+        self.assertEqual(comparison["num_warps"], 4)
         self.assertEqual(comparison["eager_ms"], 0.2)
         self.assertEqual(comparison["native_ms"], 0.15)
         self.assertEqual(comparison["triton_ms"], 0.1)
@@ -151,6 +156,25 @@ class ComparisonTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         make_comparison(*records)
 
+    def test_supported_num_warps(self):
+        for num_warps in (1, 2, 4, 8):
+            with self.subTest(num_warps=num_warps):
+                eager, native, fused = result_triplet()
+                fused["num_warps"] = num_warps
+                self.assertEqual(make_comparison(eager, native, fused)["num_warps"], num_warps)
+
+    def test_invalid_num_warps(self):
+        for index in (0, 1, 2):
+            invalid = (None, -1, 0, 3, 16, True, False, 4.0, "4", math.nan)
+            if index != 2:
+                invalid = (0, 4, True, False, "4")
+            for value in invalid:
+                with self.subTest(result=index, num_warps=value):
+                    records = result_triplet()
+                    records[index]["num_warps"] = value
+                    with self.assertRaises(ValueError):
+                        make_comparison(*records)
+
     def test_markdown_table(self):
         eager, native, fused = result_triplet()
         faster = make_comparison(eager, native, fused)
@@ -159,7 +183,7 @@ class ComparisonTests(unittest.TestCase):
         markdown = render_markdown([faster, slower])
         for label in (
             "Shape", "Dtype", "Eager (ms)", "Native (ms)", "Triton (ms)",
-            "Eager/Triton", "Native/Triton",
+            "Eager/Triton", "Native/Triton", "Triton warps",
         ):
             self.assertIn(label, markdown)
         for value in (
@@ -167,6 +191,27 @@ class ComparisonTests(unittest.TestCase):
             "2.00x", "1.50x", "0.50x", "0.37x",
         ):
             self.assertIn(value, markdown)
+        rows = [line.strip("|").split("|") for line in markdown.splitlines() if line.startswith("|")]
+        warp_column = [cell.strip() for cell in rows[0]].index("Triton warps")
+        for row in rows[2:]:
+            self.assertEqual(row[warp_column].strip(), "4")
+
+    def test_cli_defaults(self):
+        with patch.object(sys, "argv", ["compare.py"]):
+            args = compare.parse_args()
+        self.assertEqual(args.num_warps, 4)
+        self.assertEqual(args.output_dir, Path("results/comparison"))
+
+    def test_cli_rejects_invalid_num_warps(self):
+        for value in ("0", "3", "16"):
+            with self.subTest(num_warps=value):
+                with (
+                    patch.object(sys, "argv", ["compare.py", "--num-warps", value]),
+                    redirect_stderr(io.StringIO()),
+                    self.assertRaises(SystemExit) as error,
+                ):
+                    compare.parse_args()
+                self.assertEqual(error.exception.code, 2)
 
     def test_main_forwards_settings_and_writes_reports(self):
         with TemporaryDirectory() as temporary:
@@ -174,7 +219,7 @@ class ComparisonTests(unittest.TestCase):
             arguments = [
                 "compare.py", "--tokens", "3", "17", "--hidden", "127",
                 "--dtype", "float32", "--warmup", "2", "--trials", "3",
-                "--calls-per-trial", "4", "--output-dir", str(output),
+                "--calls-per-trial", "4", "--num-warps", "8", "--output-dir", str(output),
             ]
             with (
                 patch.object(sys, "argv", arguments),
@@ -193,6 +238,10 @@ class ComparisonTests(unittest.TestCase):
                     "--trials": "3", "--calls-per-trial": "4",
                 }.items():
                     self.assertEqual(options[key], value)
+                if options["--impl"] == "triton":
+                    self.assertEqual(options["--num-warps"], "8")
+                else:
+                    self.assertNotIn("--num-warps", options)
                 self.assertEqual(command[0], sys.executable)
                 self.assertEqual(Path(command[1]), Path(compare.__file__).with_name("benchmark.py"))
                 self.assertEqual(call.kwargs, {"check": True, "cwd": Path(compare.__file__).parent})
@@ -207,10 +256,32 @@ class ComparisonTests(unittest.TestCase):
             self.assertEqual([item["speedup_vs_eager"] for item in report["results"]], [2.0, 2.0])
             for item in report["results"]:
                 self.assertAlmostEqual(item["speedup_vs_native"], 1.5)
+                self.assertEqual(item["num_warps"], 8)
             self.assertEqual(
                 (output / "comparison.md").read_text(encoding="utf-8"),
                 render_markdown(report["results"]),
             )
+
+    def test_main_rejects_wrong_returned_num_warps(self):
+        def wrong_setting(command, **kwargs):
+            completed = write_benchmark_result(command, **kwargs)
+            if command[command.index("--impl") + 1] == "triton":
+                output = Path(command[command.index("--output") + 1])
+                result = json.loads(output.read_text(encoding="utf-8"))
+                result["num_warps"] = 4
+                output.write_text(json.dumps(result), encoding="utf-8")
+            return completed
+
+        with TemporaryDirectory() as temporary:
+            output = Path(temporary) / "reports"
+            arguments = ["compare.py", "--tokens", "3", "--num-warps", "8", "--output-dir", str(output)]
+            with (
+                patch.object(sys, "argv", arguments),
+                patch("compare.subprocess.run", side_effect=wrong_setting),
+                self.assertRaises(ValueError),
+            ):
+                compare.main()
+            self.assertFalse(output.exists())
 
     def test_main_failure_preserves_reports(self):
         def fail_on_triton(command, **kwargs):

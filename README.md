@@ -24,12 +24,14 @@ python benchmark.py --impl native
 python benchmark.py --impl triton
 python benchmark.py --impl triton --profile
 python compare.py
+python compare.py --num-warps 8 --output-dir results/warps-8
 ```
 
 Results: `results/eager.json`, `results/native.json`, and `results/triton.json`.
-Three-way comparison: `results/day04/comparison.json` and `.md`.
+Three-way comparison: `results/comparison/comparison.json` and `.md`.
 Defaults: `[1024, 4096]`, FP16, FP32 accumulation, epsilon `1e-5`.
 The Triton kernel supports contiguous inputs with hidden widths from 1 to 8192.
+Use `--num-warps` to select 1, 2, 4, or 8 (default 4). This setting is recorded in each report.
 
 Timing uses warmed-up CUDA events and reports the median per-call trial average.
 Compilation, input transfers, and profiling are excluded. Inputs are reused.
@@ -39,9 +41,8 @@ Native FP16 rounding may differ; every path must pass the same tolerance.
 
 GPU validation and performance measurements are pending.
 
-## Progress
+## Notes
 
-- [Day 1](docs/day01.md): PyTorch baseline and profiler.
-- [Day 2](docs/day02.md): fused Triton kernel and correctness checks.
-- [Day 3](docs/day03.md): matched benchmarks and a speedup report.
-- [Day 4](docs/day04.md): native PyTorch baseline and three-way comparison.
+[Baseline](docs/baseline.md) · [Triton kernel](docs/triton-kernel.md) ·
+[Native baseline](docs/native-baseline.md) · [Comparison](docs/comparison.md) ·
+[Launch settings](docs/launch-settings.md)
